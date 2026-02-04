@@ -1,38 +1,32 @@
-from sqlalchemy import Column, String, Float, Integer, Date, Enum, ForeignKey, Text, Index
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, DateTime, Date, Index
 from sqlalchemy.orm import relationship
-from .base import Base, BaseModel
-import enum
-from datetime import datetime
+from sqlalchemy import Enum as SQLEnum
+from ..models.base import Base, BaseModel
+from ..models.enums import StatusEnum
 
 
-class PrescriptionStatusEnum(enum.Enum):
-    active = "активно"
-    completed = "завершено"
-    cancelled = "отменено"
-
-
-class Prescription(BaseModel, Base):
+class Prescription(Base, BaseModel):
     __tablename__ = "prescriptions"
 
-    patient_id = Column(Integer, ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, index=True)
-    doctor_id = Column(Integer, ForeignKey("doctors.id", ondelete="SET NULL"), nullable=True, index=True)
-
-    medication_name = Column(String(100), nullable=False)
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False, index=True)
+    doctor_id = Column(Integer, ForeignKey("doctors.id"), nullable=False, index=True)
+    medication_name = Column(String(200), nullable=False)
     quantity = Column(Float, nullable=False)
-    dose_unit = Column(String(20), nullable=False)
-    frequency = Column(String(50), nullable=False)
+    dose_unit = Column(String(50), nullable=False)
+    frequency = Column(String(100), nullable=False)
     duration_days = Column(Integer, nullable=False)
     start_date = Column(Date, nullable=False, index=True)
     end_date = Column(Date, nullable=True, index=True)
-    instructions = Column(Text)
-    status = Column(Enum(PrescriptionStatusEnum), default=PrescriptionStatusEnum.active, nullable=False, index=True)
+    instructions = Column(String(500))
+    status = Column(SQLEnum(StatusEnum), nullable=False, default=StatusEnum.active, index=True)
 
     patient = relationship("Patient", back_populates="prescriptions")
     doctor = relationship("Doctor", back_populates="prescriptions")
 
     __table_args__ = (
         Index('idx_prescriptions_patient_date', 'patient_id', 'start_date'),
-        Index('idx_prescriptions_status_date', 'status', 'start_date'),
+        Index('idx_prescriptions_status', 'status'),
         {'sqlite_autoincrement': True}
     )
 

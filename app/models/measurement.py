@@ -1,32 +1,27 @@
-from sqlalchemy import Column, Float, Integer, Date, ForeignKey, String, Index
+from sqlalchemy import Column, Float, Integer, ForeignKey, DateTime, Index, String
 from sqlalchemy.orm import relationship
+from sqlalchemy import Enum as SQLEnum
 from .base import Base, BaseModel
+from .enums import MeasurementTypeEnum
 
 
-class Measurement(BaseModel, Base):
+class Measurement(Base, BaseModel):
     __tablename__ = "measurements"
 
-    patient_id = Column(Integer, ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, index=True)
-
-    measurement_date = Column(Date, nullable=False, index=True)
-
-    glucose = Column(Float, nullable=True)
-    systolic_bp = Column(Integer, nullable=True)
-    diastolic_bp = Column(Integer, nullable=True)
-    pulse = Column(Integer, nullable=True)
-    weight = Column(Float, nullable=True)
-
-    notes = Column(String(500))
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False, index=True)
+    measurement_type = Column(SQLEnum(MeasurementTypeEnum), nullable=False, index=True)
+    value = Column(Float, nullable=False)
+    unit = Column(String(20))
+    recorded_at = Column(DateTime, nullable=False, index=True)
 
     patient = relationship("Patient", back_populates="measurements")
 
     __table_args__ = (
-        Index('idx_measurements_patient_date', 'patient_id', 'measurement_date DESC'),
-        Index('idx_measurements_date_only', 'measurement_date'),
-        Index('idx_measurements_glucose', 'glucose'),
-        Index('idx_measurements_bp', 'systolic_bp', 'diastolic_bp'),
+        Index('idx_measurements_patient_date', 'patient_id', 'recorded_at'),
+        Index('idx_measurements_type', 'measurement_type'),
         {'sqlite_autoincrement': True}
     )
 
     def __repr__(self):
-        return f"<Measurement {self.measurement_date} for patient {self.patient_id}>"
+        return f"<Measurement {self.measurement_type}={self.value} {self.unit}>"

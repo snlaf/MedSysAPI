@@ -1,19 +1,30 @@
-from sqlalchemy import Column, String, Index
+from sqlalchemy import Column, String, Integer, ForeignKey, Index
 from sqlalchemy.orm import relationship
-from .base import Base, BaseModel
+from .base import Base
 
 
-class Diagnosis(BaseModel, Base):
+class DiagnosisCategory(Base):
+    __tablename__ = "diagnosis_categories"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False, index=True)
+
+    diagnoses = relationship("Diagnosis", back_populates="category")
+
+
+class Diagnosis(Base):
     __tablename__ = "diagnoses"
 
-    code = Column(String(10), unique=True, nullable=False, index=True)
-    name = Column(String(200), nullable=False)
-    category = Column(String(50), nullable=False, index=True)
+    id = Column(Integer, primary_key=True, index=True)
+    mkb10_code = Column(String(10), unique=True, nullable=False, index=True)
+    name = Column(String(200), nullable=False, index=True)
+    category_id = Column(Integer, ForeignKey("diagnosis_categories.id"), nullable=False, index=True)
+
+    category = relationship("DiagnosisCategory", back_populates="diagnoses")
 
     __table_args__ = (
-        Index('idx_diagnoses_category', 'category'),
-        {'sqlite_autoincrement': True}
+        {'sqlite_autoincrement': True},
     )
 
     def __repr__(self):
-        return f"<Diagnosis {self.code} - {self.name}>"
+        return f"<Diagnosis {self.mkb10_code} - {self.name}>"
